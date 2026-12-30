@@ -23,6 +23,21 @@ jobs:
       - name: Set up competitive-verifier
         uses: ./setup
 
+      - name: Capture step summary
+        # GITHUB_STEP_SUMMARY is a separate file for each step, so a later step can't read it.
+        # Wrap the command to write the summary to a fixed path instead.
+        run: |
+          real="$(command -v competitive-verifier)"
+          mkdir -p "$RUNNER_TEMP/shim"
+          cat > "$RUNNER_TEMP/shim/competitive-verifier" <<EOF
+          #!/bin/bash
+          export GITHUB_STEP_SUMMARY="$RUNNER_TEMP/step-summary.md"
+          : > "\$GITHUB_STEP_SUMMARY"
+          exec "$real" "\$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/shim/competitive-verifier"
+          echo "$RUNNER_TEMP/shim" >> "$GITHUB_PATH"
+
       - name: No verify-files
         id: no-verify-files
         uses: ./docs
@@ -44,8 +59,7 @@ jobs:
           write-summary: false
       - name: Test summary-false
         run: |
-          [ $(wc -c < "$GITHUB_STEP_SUMMARY") = 0 ]
-          rm $GITHUB_STEP_SUMMARY
+          [ ! -s "$RUNNER_TEMP/step-summary.md" ]
           ls ${RUNNER_TEMP}/.competitive-verifier/jekyll-summary-false
 
       - name: Create docs no-summary
@@ -59,8 +73,7 @@ jobs:
           COMPETITIVE_VERIFY_FILES_PATH: docs/tests/verify-files.json
       - name: Test no-summary
         run: |
-          [ $(wc -c < "$GITHUB_STEP_SUMMARY") = 0 ]
-          rm $GITHUB_STEP_SUMMARY
+          [ ! -s "$RUNNER_TEMP/step-summary.md" ]
           ls ${RUNNER_TEMP}/.competitive-verifier/jekyll-no-summary
 
       - name: Create docs summary
@@ -73,8 +86,7 @@ jobs:
           write-summary: true
       - name: Test summary
         run: |
-          [ $(wc -c < "$GITHUB_STEP_SUMMARY") > 0 ]
-          rm $GITHUB_STEP_SUMMARY
+          [ -s "$RUNNER_TEMP/step-summary.md" ]
           ls ${RUNNER_TEMP}/.competitive-verifier/jekyll-summary
 
       - name: Create docs explicit config
@@ -98,6 +110,5 @@ jobs:
           write-summary: true
       - name: Test subdir
         run: |
-          [ $(wc -c < "$GITHUB_STEP_SUMMARY") > 0 ]
-          rm $GITHUB_STEP_SUMMARY
+          [ -s "$RUNNER_TEMP/step-summary.md" ]
           ls ${RUNNER_TEMP}/.competitive-verifier/jekyll-subdir

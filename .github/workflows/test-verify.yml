@@ -24,6 +24,21 @@ jobs:
       - name: Set up competitive-verifier
         uses: ./setup
 
+      - name: Capture step summary
+        # GITHUB_STEP_SUMMARY is a separate file for each step, so a later step can't read it.
+        # Wrap the command to write the summary to a fixed path instead.
+        run: |
+          real="$(command -v competitive-verifier)"
+          mkdir -p "$RUNNER_TEMP/shim"
+          cat > "$RUNNER_TEMP/shim/competitive-verifier" <<EOF
+          #!/bin/bash
+          export GITHUB_STEP_SUMMARY="$RUNNER_TEMP/step-summary.md"
+          : > "\$GITHUB_STEP_SUMMARY"
+          exec "$real" "\$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/shim/competitive-verifier"
+          echo "$RUNNER_TEMP/shim" >> "$GITHUB_PATH"
+
       - name: Verify success
         id: verify-success
         uses: ./verify
@@ -35,8 +50,7 @@ jobs:
           verbose: true
       - name: Test success
         run: |
-          [ $(wc -c < "$GITHUB_STEP_SUMMARY") = 0 ]
-          rm $GITHUB_STEP_SUMMARY
+          [ ! -s "$RUNNER_TEMP/step-summary.md" ]
           [ "${{ steps.verify-success.outputs.is-success }}"  = "true" ]
           [ $(jq '.files|length' "$RUNNER_TEMP/result.json") = 4 ]
 
@@ -45,12 +59,12 @@ jobs:
         uses: ./verify
         with:
           verify-files: verify/tests/failure.json
+          write-summary: true
           destination: ${{runner.temp}}/result.json
 
       - name: Test failure
         run: |
-          [ $(wc -c < "$GITHUB_STEP_SUMMARY") > 0 ]
-          rm $GITHUB_STEP_SUMMARY
+          [ -s "$RUNNER_TEMP/step-summary.md" ]
           [ "${{ steps.verify-failure.outputs.is-success }}"  = "false" ]
           [ $(jq '.files|length' "$RUNNER_TEMP/result.json") = 1 ]
 
@@ -67,8 +81,7 @@ jobs:
 
       - name: Test success check
         run: |
-          [ $(wc -c < "$GITHUB_STEP_SUMMARY") = 0 ]
-          rm $GITHUB_STEP_SUMMARY
+          [ ! -s "$RUNNER_TEMP/step-summary.md" ]
           [ "${{ steps.verify-success-check.outputs.is-success }}"  = "true" ]
           [ "${{ steps.verify-success-check.outcome }}" = "success" ]
           [ $(jq '.files|length' "$RUNNER_TEMP/result.json") = 4 ]
@@ -79,13 +92,13 @@ jobs:
         continue-on-error: true
         with:
           verify-files: verify/tests/failure.json
+          write-summary: true
           destination: ${{runner.temp}}/result.json
           check: true
 
       - name: Test failure check
         run: |
-          [ $(wc -c < "$GITHUB_STEP_SUMMARY") > 0 ]
-          rm $GITHUB_STEP_SUMMARY
+          [ -s "$RUNNER_TEMP/step-summary.md" ]
           [ "${{ steps.verify-failure-check.outputs.is-success }}"  = "false" ]
           [ "${{ steps.verify-failure-check.outcome }}" = "failure" ]
           [ $(jq '.files|length' "$RUNNER_TEMP/result.json") = 1 ]
@@ -100,8 +113,7 @@ jobs:
           split-index: 0
       - name: Test split-0
         run: |
-          [ $(wc -c < "$GITHUB_STEP_SUMMARY") = 0 ]
-          rm $GITHUB_STEP_SUMMARY
+          [ ! -s "$RUNNER_TEMP/step-summary.md" ]
           [ "${{ steps.verify-success-split-0.outputs.is-success }}"  = "true" ]
           [ $(jq '.files|length' "$RUNNER_TEMP/result.json") = 2 ]
 
@@ -116,8 +128,7 @@ jobs:
           split-index: "01"
       - name: Test split-1
         run: |
-          [ $(wc -c < "$GITHUB_STEP_SUMMARY") > 0 ]
-          rm $GITHUB_STEP_SUMMARY
+          [ -s "$RUNNER_TEMP/step-summary.md" ]
           [ "${{ steps.verify-success-split-1.outputs.is-success }}"  = "true" ]
           [ $(jq '.files|length' "$RUNNER_TEMP/result.json") = 2 ]
 
@@ -132,8 +143,7 @@ jobs:
           split-index: 4
       - name: Test split-over
         run: |
-          [ $(wc -c < "$GITHUB_STEP_SUMMARY") > 0 ]
-          rm $GITHUB_STEP_SUMMARY
+          [ -s "$RUNNER_TEMP/step-summary.md" ]
           [ "${{ steps.verify-success-split-over.outputs.is-success }}"  = "true" ]
           [ $(jq '.files|length' "$RUNNER_TEMP/result.json") = 0 ]
 
@@ -151,8 +161,7 @@ jobs:
 
       - name: Test success check is subdir
         run: |
-          [ $(wc -c < "$GITHUB_STEP_SUMMARY") = 0 ]
-          rm $GITHUB_STEP_SUMMARY
+          [ ! -s "$RUNNER_TEMP/step-summary.md" ]
           [ "${{ steps.verify-success-check-sub.outputs.is-success }}"  = "true" ]
           [ "${{ steps.verify-success-check-sub.outcome }}" = "success" ]
           [ $(jq '.files|length' "$RUNNER_TEMP/sub-result.json") = 4 ]
@@ -166,7 +175,6 @@ jobs:
           hash: true
       - name: Test hash
         run: |
-          [ $(wc -c < "$GITHUB_STEP_SUMMARY") = 0 ]
-          rm $GITHUB_STEP_SUMMARY
+          [ ! -s "$RUNNER_TEMP/step-summary.md" ]
           [ "${{ steps.verify-success-hash.outputs.is-success }}"  = "true" ]
           [ $(jq '.files|length' "$RUNNER_TEMP/result.json") = 4 ]
