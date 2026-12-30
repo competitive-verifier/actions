@@ -170,3 +170,53 @@ jobs:
           rm $GITHUB_STEP_SUMMARY
           [ "${{ steps.verify-success-hash.outputs.is-success }}"  = "true" ]
           [ $(jq '.files|length' "$RUNNER_TEMP/result.json") = 4 ]
+
+      - name: Verify hash first
+        uses: ./verify
+        with:
+          verify-files: verify/tests/hash.json
+          destination: ${{runner.temp}}/hash-first.json
+          hash: true
+          check: true
+      - name: Make the previous result older than any commit
+        run: |
+          jq '.files[].verifications[].last_execution_time = "2000-01-01T00:00:00Z"' \
+            "$RUNNER_TEMP/hash-first.json" > "$RUNNER_TEMP/hash-prev.json"
+
+      - name: Verify unchanged files by hash
+        uses: ./verify
+        with:
+          verify-files: verify/tests/hash.json
+          prev-result: ${{runner.temp}}/hash-prev.json
+          destination: ${{runner.temp}}/hash-unchanged.json
+          hash: true
+          check: true
+      - name: Test unchanged files are not verified again
+        run: |
+          [ "$(jq -c '.files|map(.newest)' "$RUNNER_TEMP/hash-unchanged.json")" = "[false,false]" ]
+
+      - name: Verify unchanged files by timestamp
+        uses: ./verify
+        with:
+          verify-files: verify/tests/hash.json
+          prev-result: ${{runner.temp}}/hash-prev.json
+          destination: ${{runner.temp}}/hash-timestamp.json
+          check: true
+      - name: Test hash is disabled by default
+        run: |
+          [ "$(jq -c '.files|map(.newest)' "$RUNNER_TEMP/hash-timestamp.json")" = "[true,true]" ]
+
+      - name: Change a dependency
+        run: echo changed >> verify/tests/hash/lib.txt
+      - name: Verify changed files by hash
+        uses: ./verify
+        with:
+          verify-files: verify/tests/hash.json
+          prev-result: ${{runner.temp}}/hash-prev.json
+          destination: ${{runner.temp}}/hash-changed.json
+          hash: true
+          check: true
+      - name: Test only the dependent file is verified again
+        run: |
+          [ "$(jq '.files["verify/tests/hash/dependent.txt"].newest' "$RUNNER_TEMP/hash-changed.json")" = "true" ]
+          [ "$(jq '.files["verify/tests/hash/independent.txt"].newest' "$RUNNER_TEMP/hash-changed.json")" = "false" ]

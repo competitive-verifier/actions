@@ -1,0 +1,24 @@
+{
+    "$schema": "https://raw.githubusercontent.com/competitive-verifier/competitive-verifier/main/schema/verify_files.schema.json",
+    "files": {
+        "verify/tests/hash/dependent.txt": {
+            "dependencies": [
+                "verify/tests/hash/lib.txt"
+            ],
+            "verification": {
+                "type": "command",
+                "command": "true"
+            }
+        },
+        "verify/tests/hash/independent.txt": {
+            "dependencies": [],
+            "verification": {
+                "type": "command",
+                "command": "true"
+            }
+        },
+        "verify/tests/hash/lib.txt": {
+            "dependencies": []
+        }
+    }
+}
