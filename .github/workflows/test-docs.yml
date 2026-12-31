@@ -44,10 +44,11 @@ jobs:
         continue-on-error: true
         with:
           verify-result: docs/tests/pyres*/competitive-verifier-result.json
-          destination: ${{runner.temp}}/.competitive-verifier/jekyll-summary-false
+          destination: ${{runner.temp}}/.competitive-verifier/jekyll-no-verify-files
       - name: Test no-verify-files
         run: |
           test "${{steps.no-verify-files.outcome}}" == "failure"
+          test ! -e "$RUNNER_TEMP/.competitive-verifier/jekyll-no-verify-files/_config.yml"
 
       - name: Create docs summary-false
         id: docs-summary-false
@@ -60,7 +61,7 @@ jobs:
       - name: Test summary-false
         run: |
           [ ! -s "$RUNNER_TEMP/step-summary.md" ]
-          ls ${RUNNER_TEMP}/.competitive-verifier/jekyll-summary-false
+          test -f "$RUNNER_TEMP/.competitive-verifier/jekyll-summary-false/_config.yml"
 
       - name: Create docs no-summary
         id: docs-no-summary
@@ -74,7 +75,7 @@ jobs:
       - name: Test no-summary
         run: |
           [ ! -s "$RUNNER_TEMP/step-summary.md" ]
-          ls ${RUNNER_TEMP}/.competitive-verifier/jekyll-no-summary
+          test -f "$RUNNER_TEMP/.competitive-verifier/jekyll-no-summary/_config.yml"
 
       - name: Create docs summary
         id: docs-summary
@@ -87,7 +88,7 @@ jobs:
       - name: Test summary
         run: |
           [ -s "$RUNNER_TEMP/step-summary.md" ]
-          ls ${RUNNER_TEMP}/.competitive-verifier/jekyll-summary
+          test -f "$RUNNER_TEMP/.competitive-verifier/jekyll-summary/_config.yml"
 
       - name: Create docs explicit config
         uses: ./docs
