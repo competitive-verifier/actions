@@ -6,10 +6,12 @@ on:
       - main
     paths:
       - docs/**
+      - setup/**
       - .github/workflows/test-docs.yml
   pull_request:
     paths:
       - docs/**
+      - setup/**
       - .github/workflows/test-docs.yml
   workflow_dispatch:
 
