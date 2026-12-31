@@ -112,4 +112,4 @@ jobs:
       - name: Test subdir
         run: |
           [ -s "$RUNNER_TEMP/step-summary.md" ]
-          ls ${RUNNER_TEMP}/.competitive-verifier/jekyll-subdir
+          test -f "$RUNNER_TEMP/.competitive-verifier/jekyll-subdir/_config.yml"
